@@ -1,155 +1,294 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>モンスト反射ルート試作</title>
+<title>モンスト反射ルートシミュレーター</title>
 <style>
-:root{color-scheme:dark;--bg:#10131a;--panel:#1b2230;--line:#344155;--accent:#7bdcff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#f4f7fb;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif}
-header{padding:16px 16px 10px}
-h1{font-size:20px;margin:0 0 5px}
-p{margin:4px 0;color:#b9c5d5;font-size:13px;line-height:1.5}
+body{
+ margin:0;background:#10131a;color:#f4f7fb;
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+header{padding:16px}
+h1{font-size:20px;margin:0 0 8px}
+p{font-size:13px;line-height:1.6;color:#bdc8d8}
 main{padding:0 12px 24px;max-width:850px;margin:auto}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
-.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,.filelabel{background:#29364a;color:#fff;border:1px solid #465a75;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}
-button:active,.filelabel:active{opacity:.7}
-input[type=file]{display:block;width:100%;max-width:100%;margin-top:10px;color:#dce7f5;font-size:14px}
-.stage{width:100%;background:#090c11;border-radius:12px;overflow:hidden;touch-action:none;position:relative}
+.panel{
+ background:#1b2230;border:1px solid #344155;
+ border-radius:14px;padding:12px;margin:10px 0;
+}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+button{
+ background:#29364a;color:white;border:1px solid #465a75;
+ border-radius:10px;padding:11px 12px;font-size:14px;font-weight:600;
+}
+button:active{opacity:.7}
+input[type=file]{width:100%;margin-top:12px;color:#ddd}
+.stage{width:100%;background:#090c11;border-radius:12px;overflow:hidden}
 canvas{display:block;width:100%;height:auto;touch-action:none}
 .small{font-size:12px;color:#9eacc0}
-.stat{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:13px}
-.stat b{color:var(--accent)}
-label{font-size:13px;color:#c6d1df}
-input[type=range]{width:100%;accent-color:var(--accent)}
-.row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin:9px 0}
-.tip{border-left:3px solid #e9b85b;padding-left:9px;color:#e5d5ad}
+.row{display:flex;justify-content:space-between;margin:10px 0}
+input[type=range]{width:100%;accent-color:#7bdcff}
+.stat{display:flex;gap:20px;font-size:13px;margin-top:10px}
+.stat b{color:#7bdcff}
+.tip{border-left:3px solid #e9b85b;padding-left:9px}
 </style>
 </head>
 <body>
+
 <header>
-<h1>モンスト反射ルート・シミュレーター</h1>
-<p>スクショを読み込み、キャラ位置からドラッグして弾く方向を指定。壁反射の目安を描画します。<br>※ iPhoneでは「ファイル」アプリのプレビューではなく、Safariなどのブラウザで開いてください。</p>
+<h1>モンスト反射ルートシミュレーター</h1>
+<p>
+スクショを読み込んでキャラ位置からドラッグすると、
+壁反射のルートを予測する試作品です。
+</p>
 </header>
+
 <main>
+
 <section class="panel">
 <div class="controls">
-<button id="pick" type="button">写真・スクショを選択</button>
-<button id="reset" type="button">軌道リセット</button>
-<button id="bounds" type="button">盤面枠を調整</button>
-<button id="lockBounds" type="button">枠を固定</button>
+<button id="pick">スクショを選択</button>
+<button id="reset">軌道リセット</button>
+<button id="bounds">盤面枠を調整</button>
+<button id="lockBounds">枠を固定</button>
 </div>
+
 <input id="file" type="file" accept="image/*">
-<p id="mode">①「写真・スクショを選択」を押してください。</p>
-<p class="small">枠を一度合わせたら「枠を固定」。次のスクショでも同じ位置・大きさを使います（このブラウザに保存）。</p>
-<p id="status" class="small" aria-live="polite">画像を選ぶと、下の盤面に表示されます。</p>
+
+<p id="mode">① スクショを読み込んでください。</p>
+<p id="status" class="small">初期盤面枠：左15・右456・上122・下705</p>
+<p class="small">
+枠を調整した場合は「枠を固定」を押してください。
+次のスクショでも同じ比率の枠を使います。
+</p>
 </section>
+
 <section class="stage">
 <canvas id="c" width="700" height="900"></canvas>
 </section>
+
 <section class="panel">
-<div class="row"><label for="length">軌道の長さ</label><b id="lengthVal">2200</b></div>
+
+<div class="row">
+<label>軌道の長さ</label>
+<b id="lengthVal">2200</b>
+</div>
 <input id="length" type="range" min="400" max="6000" step="100" value="2200">
-<div class="row"><label for="radius">キャラの当たり判定（仮）</label><b id="radiusVal">12 px</b></div>
-<input id="radius" type="range" min="4" max="30" step="1" value="12">
+
+<div class="row">
+<label>キャラの当たり判定（仮）</label>
+<b id="radiusVal">12 px</b>
+</div>
+<input id="radius" type="range" min="4" max="30" value="12">
+
 <div class="stat">
 <span>反射回数：<b id="bounces">0</b></span>
 <span>角度：<b id="angle">—</b></span>
 </div>
-<p class="small">操作：通常モードではキャラ位置から進行方向へドラッグ。盤面枠調整モードでは四隅の丸をドラッグして、壁の位置を合わせます。</p>
-<p class="tip small">これは平面上の壁反射だけを計算する試作品です。敵・ビットン・地雷・壁チャージ・キャラ同士の当たり判定やゲーム内の速度変化は未再現なので、実際のショット結果を保証するものではありません。</p>
+
+<p class="small">
+通常モード：キャラの中心をタップして、弾きたい方向と逆向きにドラッグ。
+<br>
+枠調整モード：四隅の青い丸をドラッグ。
+</p>
+
+<p class="tip small">
+※壁反射のみを計算する試作品です。敵・ビットン・壁際の判定・ゲーム内の速度変化などは未対応です。
+</p>
+
 </section>
 </main>
+
 <script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-const file=document.getElementById('file'),modeText=document.getElementById('mode');
-const len=document.getElementById('length'),rad=document.getElementById('radius');
-let img=null,imgW=700,imgH=900,start=null,aim=null,path=[],bounds={l:28,t:28,r:672,b:872},editing=false,dragging=null;
-const BOUNDS_KEY='monstReflectionBoundsV1';
+const c=document.getElementById('c');
+const ctx=c.getContext('2d');
+
+const file=document.getElementById('file');
+const modeText=document.getElementById('mode');
+const statusText=document.getElementById('status');
+
+const len=document.getElementById('length');
+const rad=document.getElementById('radius');
+
+// 初期盤面枠
+const DEFAULT_BOUNDS={
+ l:15,
+ t:122,
+ r:456,
+ b:705
+};
+
+// 保存キーを新しくして旧設定を読み込まない
+const BOUNDS_KEY='monstReflectionBoundsV2';
+
+let img=null;
+let imgW=700;
+let imgH=900;
+
+let start=null;
+let aim=null;
+let path=[];
+
+let bounds={...DEFAULT_BOUNDS};
+let editing=false;
+let dragging=null;
+
 let lockedBounds=loadLockedBounds();
 
 function loadLockedBounds(){
  try{
   const v=JSON.parse(localStorage.getItem(BOUNDS_KEY));
   return v&&['l','t','r','b'].every(k=>Number.isFinite(v[k]))?v:null;
- }catch(_){return null}
+ }catch(e){
+  return null;
+ }
 }
+
 function saveLockedBounds(){
  try{
   localStorage.setItem(BOUNDS_KEY,JSON.stringify({
-   l:bounds.l/imgW,t:bounds.t/imgH,
-   r:bounds.r/imgW,b:bounds.b/imgH
+   l:bounds.l/imgW,
+   t:bounds.t/imgH,
+   r:bounds.r/imgW,
+   b:bounds.b/imgH
   }));
- }catch(_){
-  statusText.textContent='このブラウザでは枠を保存できませんでした。Safariで開いてください。';
+  return true;
+ }catch(e){
+  return false;
  }
 }
+
 function fitCanvas(w,h){
- let scale=Math.min(900/w,1100/h,1);
+ const scale=Math.min(900/w,1100/h,1);
+
  c.width=Math.round(w*scale);
  c.height=Math.round(h*scale);
- imgW=c.width;imgH=c.height;
+
+ imgW=c.width;
+ imgH=c.height;
+
  if(lockedBounds){
-  bounds={l:lockedBounds.l*imgW,t:lockedBounds.t*imgH,r:lockedBounds.r*imgW,b:lockedBounds.b*imgH};
+  bounds={
+   l:lockedBounds.l*imgW,
+   t:lockedBounds.t*imgH,
+   r:lockedBounds.r*imgW,
+   b:lockedBounds.b*imgH
+  };
  }else{
-  bounds={l:Math.round(imgW*.06),t:Math.round(imgH*.04),r:Math.round(imgW*.94),b:Math.round(imgH*.96)};
+  bounds={...DEFAULT_BOUNDS};
  }
+
  draw();
 }
+
 function updateLockButton(){
  const b=document.getElementById('lockBounds');
  b.textContent=lockedBounds?'枠固定中（解除）':'枠を固定';
  b.style.background=lockedBounds?'#245a49':'';
 }
+
 function draw(){
+
  ctx.clearRect(0,0,c.width,c.height);
+
  if(img){
   ctx.drawImage(img,0,0,c.width,c.height);
  }else{
-  ctx.fillStyle='#151c27';ctx.fillRect(0,0,c.width,c.height);
-  ctx.fillStyle='#aebbd0';ctx.font='20px sans-serif';ctx.textAlign='center';
+  ctx.fillStyle='#151c27';
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle='#aebbd0';
+  ctx.font='20px sans-serif';
+  ctx.textAlign='center';
   ctx.fillText('スクショを読み込んでください',c.width/2,c.height/2);
  }
- ctx.save();
- ctx.strokeStyle='rgba(123,220,255,.9)';
- ctx.lineWidth=2;ctx.setLineDash([8,6]);
- ctx.strokeRect(bounds.l,bounds.t,bounds.r-bounds.l,bounds.b-bounds.t);
- ctx.setLineDash([]);
- if(editing){
-  [[bounds.l,bounds.t],[bounds.r,bounds.t],[bounds.r,bounds.b],[bounds.l,bounds.b]].forEach(([x,y])=>{
-   ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);
-   ctx.fillStyle='#7bdcff';ctx.fill();
-   ctx.strokeStyle='#10202d';ctx.stroke();
-  });
- }
- if(path.length>1){
-  ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);
-  for(let p of path.slice(1))ctx.lineTo(p.x,p.y);
-  ctx.strokeStyle='#42e6a4';ctx.lineWidth=3;ctx.stroke();
-  path.slice(1,-1).forEach(p=>{
-   ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);
-   ctx.fillStyle='#ffdf67';ctx.fill();
-  });
- }
- if(start){
-  ctx.beginPath();ctx.arc(start.x,start.y,Math.max(8,+rad.value),0,Math.PI*2);
-  ctx.fillStyle='rgba(255,85,110,.35)';
-  ctx.fill();ctx.strokeStyle='#ff6b86';ctx.lineWidth=2;ctx.stroke();
- }
- if(aim&&start){
-  // 白い点線：引っ張る方向
-  ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(aim.x,aim.y);
-  ctx.strokeStyle='#fff';ctx.lineWidth=2;
-  ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
 
-  // 黄色い矢印：実際に弾かれる方向
-  const dx=start.x-aim.x,dy=start.y-aim.y;
+ // 盤面枠
+ ctx.save();
+ ctx.strokeStyle='rgba(123,220,255,.95)';
+ ctx.lineWidth=2;
+ ctx.setLineDash([8,6]);
+ ctx.strokeRect(
+  bounds.l,
+  bounds.t,
+  bounds.r-bounds.l,
+  bounds.b-bounds.t
+ );
+ ctx.setLineDash([]);
+
+ // 枠調整時のハンドル
+ if(editing){
+  [
+   [bounds.l,bounds.t],
+   [bounds.r,bounds.t],
+   [bounds.r,bounds.b],
+   [bounds.l,bounds.b]
+  ].forEach(([x,y])=>{
+   ctx.beginPath();
+   ctx.arc(x,y,10,0,Math.PI*2);
+   ctx.fillStyle='#7bdcff';
+   ctx.fill();
+   ctx.strokeStyle='#10202d';
+   ctx.stroke();
+  });
+ }
+
+ // 予測ルート
+ if(path.length>1){
+  ctx.beginPath();
+  ctx.moveTo(path[0].x,path[0].y);
+
+  for(const p of path.slice(1)){
+   ctx.lineTo(p.x,p.y);
+  }
+
+  ctx.strokeStyle='#42e6a4';
+  ctx.lineWidth=3;
+  ctx.stroke();
+
+  path.slice(1,-1).forEach(p=>{
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,4,0,Math.PI*2);
+   ctx.fillStyle='#ffdf67';
+   ctx.fill();
+  });
+ }
+
+ // キャラ位置
+ if(start){
+  ctx.beginPath();
+  ctx.arc(start.x,start.y,Math.max(8,+rad.value),0,Math.PI*2);
+  ctx.fillStyle='rgba(255,85,110,.35)';
+  ctx.fill();
+  ctx.strokeStyle='#ff6b86';
+  ctx.lineWidth=2;
+  ctx.stroke();
+ }
+
+ // ドラッグ方向と発射方向
+ if(aim&&start){
+
+  // 白い点線：引っ張る方向
+  ctx.beginPath();
+  ctx.moveTo(start.x,start.y);
+  ctx.lineTo(aim.x,aim.y);
+  ctx.strokeStyle='#fff';
+  ctx.lineWidth=2;
+  ctx.setLineDash([5,5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 黄色い矢印：発射方向
+  const dx=start.x-aim.x;
+  const dy=start.y-aim.y;
   const mag=Math.hypot(dx,dy);
+
   if(mag>3){
-   const ux=dx/mag,uy=dy/mag;
+   const ux=dx/mag;
+   const uy=dy/mag;
+
    const arrowLen=Math.min(100,Math.max(58,mag*.55));
    const ex=start.x+ux*arrowLen;
    const ey=start.y+uy*arrowLen;
@@ -164,160 +303,324 @@ function draw(){
    ctx.stroke();
 
    const a=Math.atan2(uy,ux);
+
    ctx.beginPath();
    ctx.moveTo(ex,ey);
-   ctx.lineTo(ex-head*Math.cos(a-.55),ey-head*Math.sin(a-.55));
-   ctx.lineTo(ex-head*Math.cos(a+.55),ey-head*Math.sin(a+.55));
+   ctx.lineTo(
+    ex-head*Math.cos(a-.55),
+    ey-head*Math.sin(a-.55)
+   );
+   ctx.lineTo(
+    ex-head*Math.cos(a+.55),
+    ey-head*Math.sin(a+.55)
+   );
    ctx.closePath();
    ctx.fillStyle='#ffdf4d';
    ctx.fill();
   }
  }
+
  ctx.restore();
 }
+
 function simulate(){
+
  path=[];
- if(!start||!aim){draw();return}
- let dx=start.x-aim.x,dy=start.y-aim.y;
- let mag=Math.hypot(dx,dy);
- if(mag<3){draw();return}
- let vx=dx/mag,vy=dy/mag,x=start.x,y=start.y;
- let remaining=+len.value,b=0;
- path.push({x,y});
- while(remaining>0&&b<60){
-  let tx=Infinity,ty=Infinity;
-  if(vx>0)tx=(bounds.r-x)/vx;else if(vx<0)tx=(bounds.l-x)/vx;
-  if(vy>0)ty=(bounds.b-y)/vy;else if(vy<0)ty=(bounds.t-y)/vy;
-  let step=Math.min(tx>0?tx:Infinity,ty>0?ty:Infinity,remaining);
-  if(!isFinite(step))break;
-  x+=vx*step;y+=vy*step;remaining-=step;
-  path.push({x,y});
-  if(step===tx){vx=-vx;b++}
-  if(step===ty){vy=-vy;b++}
-  if(step===remaining&&remaining===0)break;
-  if(step<.001)break;
+
+ if(!start||!aim){
+  draw();
+  return;
  }
+
+ let dx=start.x-aim.x;
+ let dy=start.y-aim.y;
+ const mag=Math.hypot(dx,dy);
+
+ if(mag<3){
+  draw();
+  return;
+ }
+
+ let vx=dx/mag;
+ let vy=dy/mag;
+
+ let x=start.x;
+ let y=start.y;
+
+ let remaining=+len.value;
+ let b=0;
+
+ path.push({x,y});
+
+ while(remaining>0&&b<60){
+
+  let tx=Infinity;
+  let ty=Infinity;
+
+  if(vx>0)tx=(bounds.r-x)/vx;
+  else if(vx<0)tx=(bounds.l-x)/vx;
+
+  if(vy>0)ty=(bounds.b-y)/vy;
+  else if(vy<0)ty=(bounds.t-y)/vy;
+
+  const hitX=tx>0?tx:Infinity;
+  const hitY=ty>0?ty:Infinity;
+
+  const step=Math.min(hitX,hitY,remaining);
+
+  if(!isFinite(step))break;
+
+  x+=vx*step;
+  y+=vy*step;
+  remaining-=step;
+
+  path.push({x,y});
+
+  if(hitX<=hitY&&hitX<=step+0.001){
+   vx=-vx;
+   b++;
+  }
+
+  if(hitY<=hitX&&hitY<=step+0.001){
+   vy=-vy;
+   b++;
+  }
+
+  if(step===0)break;
+ }
+
  document.getElementById('bounces').textContent=b;
- document.getElementById('angle').textContent=
-  (((Math.atan2(-dy,-dx)*180/Math.PI+360)%360)|0)+'°';
+
+ const angle=(Math.atan2(-dy,-dx)*180/Math.PI+360)%360;
+ document.getElementById('angle').textContent=Math.round(angle)+'°';
+
  draw();
 }
-const statusText=document.getElementById('status');
-document.getElementById('pick').addEventListener('click',()=>file.click());
+
+// 画像選択
+document.getElementById('pick').onclick=()=>file.click();
+
 file.addEventListener('change',e=>{
+
  const f=e.target.files&&e.target.files[0];
- if(!f){statusText.textContent='画像が選択されていません。';return}
+
+ if(!f)return;
+
  if(f.type&&!f.type.startsWith('image/')){
-  statusText.textContent='画像ファイルを選んでください。';return;
+  statusText.textContent='画像ファイルを選んでください。';
+  return;
  }
+
  statusText.textContent='画像を読み込み中…';
+
  const reader=new FileReader();
+
  reader.onerror=()=>{
-  statusText.textContent='読み込みに失敗しました。画像をPNG/JPEGで保存して再度お試しください。';
+  statusText.textContent='画像の読み込みに失敗しました。';
  };
+
  reader.onload=()=>{
   const im=new Image();
+
   im.onerror=()=>{
-   statusText.textContent='画像を表示できませんでした。PNG/JPEGでお試しください。';
+   statusText.textContent='画像を表示できませんでした。';
   };
+
   im.onload=()=>{
-   img=im;fitCanvas(im.naturalWidth,im.naturalHeight);
-   start=null;aim=null;path=[];
+   img=im;
+
+   fitCanvas(im.naturalWidth,im.naturalHeight);
+
+   start=null;
+   aim=null;
+   path=[];
+
    document.getElementById('bounces').textContent='0';
    document.getElementById('angle').textContent='—';
-   modeText.textContent='② キャラの中心をタップし、その位置から弾きたい方向と逆向きにドラッグしてください。';
-   statusText.textContent='読み込み成功：'+f.name+'（'+im.naturalWidth+' × '+im.naturalHeight+'）';
+
+   modeText.textContent='② キャラの中心をタップして、逆方向にドラッグしてください。';
+
+   statusText.textContent='画像読み込み成功：'+f.name;
   };
+
   im.src=reader.result;
  };
+
  reader.readAsDataURL(f);
 });
+
+// 座標変換
 function pos(e){
- let r=c.getBoundingClientRect();
- return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};
+ const r=c.getBoundingClientRect();
+
+ return{
+  x:(e.clientX-r.left)*c.width/r.width,
+  y:(e.clientY-r.top)*c.height/r.height
+ };
 }
+
+// タッチ開始
 c.addEventListener('pointerdown',e=>{
+
  if(!img)return;
- let p=pos(e);
+
+ const p=pos(e);
+
  if(editing){
-  let corners=[['l','t'],['r','t'],['r','b'],['l','b']];
-  for(let co of corners){
-   let x=bounds[co[0]],y=bounds[co[1]];
+
+  const corners=[
+   ['l','t'],
+   ['r','t'],
+   ['r','b'],
+   ['l','b']
+  ];
+
+  for(const co of corners){
+
+   const x=bounds[co[0]];
+   const y=bounds[co[1]];
+
    if(Math.hypot(p.x-x,p.y-y)<28){
-    dragging=co;c.setPointerCapture(e.pointerId);return;
+    dragging=co;
+    c.setPointerCapture(e.pointerId);
+    return;
    }
   }
+
  }else{
-  start=p;aim=p;path=[];c.setPointerCapture(e.pointerId);
+
+  start=p;
+  aim=p;
+  path=[];
+
+  c.setPointerCapture(e.pointerId);
  }
 });
+
+// ドラッグ
 c.addEventListener('pointermove',e=>{
+
  if(!img)return;
- let p=pos(e);
+
+ const p=pos(e);
+
  if(dragging){
-  bounds[dragging[0]]=p.x;bounds[dragging[1]]=p.y;draw();
+
+  bounds[dragging[0]]=p.x;
+  bounds[dragging[1]]=p.y;
+
+  draw();
+
  }else if(start){
-  aim=p;simulate();
+
+  aim=p;
+  simulate();
  }
 });
+
+// 指を離す
 c.addEventListener('pointerup',()=>{
  dragging=null;
  if(start&&aim)simulate();
 });
+
 c.addEventListener('pointercancel',()=>{
  dragging=null;
  if(start&&aim)simulate();
 });
+
 c.addEventListener('lostpointercapture',()=>{
  dragging=null;
 });
+
+// リセット
 document.getElementById('reset').onclick=()=>{
- start=null;aim=null;path=[];draw();
+
+ start=null;
+ aim=null;
+ path=[];
+
  document.getElementById('bounces').textContent='0';
  document.getElementById('angle').textContent='—';
-};
-document.getElementById('bounds').onclick=()=>{
- if(lockedBounds){
-  statusText.textContent='先に「枠固定中（解除）」を押して固定を解除してください。';
-  return;
- }
- editing=!editing;
- modeText.textContent=editing
-  ?'盤面枠調整中：四隅の青い丸をドラッグ。もう一度ボタンで終了。'
-  :'枠調整終了：キャラ位置から進行方向へドラッグ。';
+
  draw();
 };
-document.getElementById('lockBounds').onclick=()=>{
+
+// 枠調整
+document.getElementById('bounds').onclick=()=>{
+
  if(lockedBounds){
+  statusText.textContent='枠の固定を解除してから調整してください。';
+  return;
+ }
+
+ editing=!editing;
+
+ modeText.textContent=editing
+  ?'枠調整中：四隅の青い丸をドラッグしてください。'
+  :'枠調整終了：キャラ位置からドラッグしてください。';
+
+ draw();
+};
+
+// 枠固定・解除
+document.getElementById('lockBounds').onclick=()=>{
+
+ if(lockedBounds){
+
   lockedBounds=null;
-  try{localStorage.removeItem(BOUNDS_KEY)}catch(_){}
+
+  try{
+   localStorage.removeItem(BOUNDS_KEY);
+  }catch(e){}
+
   updateLockButton();
-  statusText.textContent='枠の固定を解除しました。枠を調整できます。';
-  modeText.textContent='盤面枠を調整してから、もう一度「枠を固定」を押してください。';
+
+  statusText.textContent='枠の固定を解除しました。';
+
+  modeText.textContent='盤面枠を調整できます。';
+
  }else{
+
   if(!img){
-   statusText.textContent='先にスクショを読み込んでください。';return;
+   statusText.textContent='先にスクショを読み込んでください。';
+   return;
   }
-  if(editing){editing=false;draw()}
-  saveLockedBounds();
-  lockedBounds=loadLockedBounds()||{
-   l:bounds.l/imgW,t:bounds.t/imgH,r:bounds.r/imgW,b:bounds.b/imgH
-  };
+
+  if(editing){
+   editing=false;
+   draw();
+  }
+
+  if(!saveLockedBounds()){
+   statusText.textContent='枠の保存に失敗しました。';
+   return;
+  }
+
+  lockedBounds=loadLockedBounds();
+
   updateLockButton();
-  statusText.textContent='盤面枠を固定しました。次のスクショでもこの枠を使います。';
-  modeText.textContent='枠固定中：スクショを入れ替えても枠は変わりません。';
+
+  statusText.textContent='盤面枠を固定しました。';
+
+  modeText.textContent='枠固定中：次のスクショでも同じ枠を使います。';
  }
 };
+
+// スライダー
 len.oninput=()=>{
  document.getElementById('lengthVal').textContent=len.value;
  if(start&&aim)simulate();
 };
+
 rad.oninput=()=>{
  document.getElementById('radiusVal').textContent=rad.value+' px';
  draw();
 };
+
 updateLockButton();
 draw();
+
 </script>
 </body>
 </html>
